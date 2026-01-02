@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_29_185811) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_02_082803) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -44,10 +44,12 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_29_185811) do
 
   create_table "admins", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.boolean "active", default: true
+    t.string "api_token"
     t.datetime "created_at", null: false
     t.string "email", null: false
     t.string "name"
     t.string "password_digest"
+    t.integer "role", default: 0
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_admins_on_email", unique: true
   end
@@ -64,14 +66,86 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_29_185811) do
     t.index ["sort_order"], name: "index_branches_on_sort_order"
   end
 
+  create_table "clubs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.boolean "active", default: true
+    t.string "country"
+    t.datetime "created_at", null: false
+    t.string "league"
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active"], name: "index_clubs_on_active"
+    t.index ["league"], name: "index_clubs_on_league"
+    t.index ["name"], name: "index_clubs_on_name", unique: true
+  end
+
+  create_table "giveaways", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.text "admin_notes"
+    t.datetime "created_at", null: false
+    t.uuid "created_by_admin_id"
+    t.uuid "product_id"
+    t.integer "quantity", default: 1
+    t.text "reason"
+    t.string "recipient_contact"
+    t.string "recipient_name"
+    t.string "size", null: false
+    t.string "status", default: "pending"
+    t.datetime "updated_at", null: false
+    t.index ["created_by_admin_id"], name: "idx_giveaways_created_by_admin_id"
+    t.index ["created_by_admin_id"], name: "index_giveaways_on_created_by_admin_id"
+    t.index ["product_id"], name: "idx_giveaways_product_id"
+    t.index ["product_id"], name: "index_giveaways_on_product_id"
+    t.index ["status"], name: "idx_giveaways_status"
+  end
+
   create_table "inventory_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "branch_id"
     t.datetime "created_at", null: false
     t.uuid "product_id", null: false
     t.integer "quantity", default: 0
     t.string "size", null: false
     t.datetime "updated_at", null: false
+    t.index ["branch_id"], name: "index_inventory_records_on_branch_id"
+    t.index ["product_id", "branch_id", "size"], name: "index_inventory_records_on_product_id_and_branch_id_and_size", unique: true
     t.index ["product_id", "size"], name: "index_inventory_records_on_product_id_and_size", unique: true
     t.index ["product_id"], name: "index_inventory_records_on_product_id"
+  end
+
+  create_table "inventory_transactions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "branch_id"
+    t.datetime "created_at", null: false
+    t.uuid "product_id"
+    t.integer "quantity", null: false
+    t.string "size", null: false
+    t.bigint "source_id"
+    t.string "source_type"
+    t.datetime "updated_at", null: false
+    t.index ["branch_id"], name: "idx_inventory_transactions_branch_id"
+    t.index ["branch_id"], name: "index_inventory_transactions_on_branch_id"
+    t.index ["product_id"], name: "idx_inventory_transactions_product_id"
+    t.index ["product_id"], name: "index_inventory_transactions_on_product_id"
+    t.index ["source_type", "source_id"], name: "idx_inventory_transactions_source"
+    t.index ["source_type", "source_id"], name: "index_inventory_transactions_on_source"
+  end
+
+  create_table "kit_categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "has_kit_types", default: true
+    t.string "name", null: false
+    t.integer "sort_order", default: 0
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_kit_categories_on_name", unique: true
+    t.index ["sort_order"], name: "index_kit_categories_on_sort_order"
+  end
+
+  create_table "kit_types", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.uuid "kit_category_id", null: false
+    t.string "name", null: false
+    t.integer "sort_order", default: 0
+    t.datetime "updated_at", null: false
+    t.index ["kit_category_id", "name"], name: "index_kit_types_on_kit_category_id_and_name", unique: true
+    t.index ["kit_category_id"], name: "index_kit_types_on_kit_category_id"
+    t.index ["sort_order"], name: "index_kit_types_on_sort_order"
   end
 
   create_table "magic_links", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -151,19 +225,66 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_29_185811) do
     t.index ["product_id"], name: "index_product_badges_on_product_id"
   end
 
+  create_table "product_categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "age_group"
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.string "product_type"
+    t.integer "sort_order", default: 0
+    t.datetime "updated_at", null: false
+    t.index ["age_group"], name: "index_product_categories_on_age_group"
+    t.index ["name"], name: "index_product_categories_on_name", unique: true
+    t.index ["product_type"], name: "index_product_categories_on_product_type"
+  end
+
   create_table "products", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.boolean "active", default: true
-    t.string "category", null: false
+    t.uuid "club_id"
     t.datetime "created_at", null: false
     t.integer "customization_price", default: 50000
     t.text "description"
-    t.string "league"
+    t.uuid "kit_category_id"
+    t.uuid "kit_type_id"
     t.string "name", null: false
     t.integer "price", null: false
+    t.uuid "product_category_id"
+    t.uuid "season_id"
     t.datetime "updated_at", null: false
-    t.index ["active", "category"], name: "index_products_on_active_and_category"
-    t.index ["category"], name: "index_products_on_category"
-    t.index ["league"], name: "index_products_on_league"
+    t.index ["club_id"], name: "index_products_on_club_id"
+    t.index ["kit_category_id"], name: "index_products_on_kit_category_id"
+    t.index ["kit_type_id"], name: "index_products_on_kit_type_id"
+    t.index ["product_category_id"], name: "index_products_on_product_category_id"
+    t.index ["season_id"], name: "index_products_on_season_id"
+  end
+
+  create_table "seasons", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.boolean "active", default: true
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.integer "sort_order", default: 0
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_seasons_on_name", unique: true
+    t.index ["sort_order"], name: "index_seasons_on_sort_order"
+  end
+
+  create_table "stock_transfers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.uuid "created_by_admin_id"
+    t.uuid "from_branch_id"
+    t.text "notes"
+    t.uuid "product_id"
+    t.integer "quantity", null: false
+    t.string "size", null: false
+    t.uuid "to_branch_id"
+    t.datetime "updated_at", null: false
+    t.index ["created_by_admin_id"], name: "idx_stock_transfers_created_by_admin_id"
+    t.index ["created_by_admin_id"], name: "index_stock_transfers_on_created_by_admin_id"
+    t.index ["from_branch_id"], name: "idx_stock_transfers_from_branch_id"
+    t.index ["from_branch_id"], name: "index_stock_transfers_on_from_branch_id"
+    t.index ["product_id"], name: "idx_stock_transfers_product_id"
+    t.index ["product_id"], name: "index_stock_transfers_on_product_id"
+    t.index ["to_branch_id"], name: "idx_stock_transfers_to_branch_id"
+    t.index ["to_branch_id"], name: "index_stock_transfers_on_to_branch_id"
   end
 
   create_table "user_sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -202,5 +323,20 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_29_185811) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "giveaways", "admins", column: "created_by_admin_id"
+  add_foreign_key "giveaways", "products"
+  add_foreign_key "inventory_records", "branches"
+  add_foreign_key "inventory_transactions", "branches"
+  add_foreign_key "inventory_transactions", "products"
+  add_foreign_key "kit_types", "kit_categories"
+  add_foreign_key "products", "clubs"
+  add_foreign_key "products", "kit_categories"
+  add_foreign_key "products", "kit_types"
+  add_foreign_key "products", "product_categories"
+  add_foreign_key "products", "seasons"
+  add_foreign_key "stock_transfers", "admins", column: "created_by_admin_id"
+  add_foreign_key "stock_transfers", "branches", column: "from_branch_id"
+  add_foreign_key "stock_transfers", "branches", column: "to_branch_id"
+  add_foreign_key "stock_transfers", "products"
   add_foreign_key "user_sessions", "users"
 end
