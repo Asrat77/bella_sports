@@ -1,4 +1,5 @@
 class OrderItemSerializer < ApplicationSerializer
+  self.root = :order_item
   attributes :id,
     :product_name,
     :product_image_url,

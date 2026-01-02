@@ -1,4 +1,6 @@
 class OrderSerializer < ApplicationSerializer
+  self.root = :order
+
   attributes :id,
     :tracking_code,
     :customer_name,

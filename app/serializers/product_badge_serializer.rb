@@ -1,5 +1,5 @@
 class ProductBadgeSerializer < ApplicationSerializer
-  attributes :id,
-    :badge_type,
-    :created_at
+  self.root = :product_badge
+
+  attributes :id, :badge_type, :created_at
 end
