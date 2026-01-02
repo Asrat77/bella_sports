@@ -29,20 +29,39 @@ Rails.application.routes.draw do
 
       # Telegram Bot Webhook
       resources :telegram_webhooks, only: [ :create ]
+
+      # Admin API
+      namespace :admin do
+        resources :products
+        resources :orders, only: [ :index, :show ] do
+          member do
+            patch :update_status
+          end
+        end
+        resources :inventory, only: [] do
+          collection do
+            get :stock_transfers
+            post :create_stock_transfer
+            get :inventory_records
+            get :giveaways
+            post :create_giveaway
+          end
+        end
+      end
     end
   end
 
   # Admin Panel
   namespace :admin do
-    # Admin magic link auth
-    resources :admins do
-      member do
-        post :magic_link
-        get "verify/:token", to: "admins#verify", as: :verify
-      end
-    end
+    # Admin authentication
+    resource :session, only: [ :new, :create, :destroy ]
 
-    # Protected admin routes (will add authentication later)
+    root to: "admins#index"
+
+    # Admin management (Super Admin only)
+    resources :admins
+
+    # Protected admin routes
     resources :products
     resources :orders do
       resource :status, only: [ :create ]
