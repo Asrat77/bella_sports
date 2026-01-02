@@ -4,11 +4,20 @@ module Filterable
   private
 
   def filter_records(data)
-    # Category filter
-    data = data.where(category: params[:category]) if params[:category].present?
+    # Club filter
+    data = data.where(club_id: params[:club_id]) if params[:club_id].present?
 
-    # League filter
-    data = data.where(league: params[:league]) if params[:league].present?
+    # Season filter
+    data = data.where(season_id: params[:season_id]) if params[:season_id].present?
+
+    # Kit category filter
+    data = data.where(kit_category_id: params[:kit_category_id]) if params[:kit_category_id].present?
+
+    # Kit type filter
+    data = data.where(kit_type_id: params[:kit_type_id]) if params[:kit_type_id].present?
+
+    # Product category filter
+    data = data.where(product_category_id: params[:product_category_id]) if params[:product_category_id].present?
 
     # Search query (pg_search)
     data = data.search(params[:q]) if params[:q].present? && data.respond_to?(:search)

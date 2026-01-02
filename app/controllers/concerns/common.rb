@@ -55,7 +55,6 @@ module Common
     if params[:page]
       total_pages = (total_count.to_f / per_page).ceil
       count = data.is_a?(Array) ? data.length : data.count
-
       options[:pagination] = {
         current_page: page_no,
         per_page: per_page,
@@ -66,6 +65,8 @@ module Common
       }
     end
 
+    root = self.class.name.split("::").last.underscore.pluralize
+    options[:root] = root
     render_success(data: data, serializer_options: options)
   end
 

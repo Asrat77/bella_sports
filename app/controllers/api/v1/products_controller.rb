@@ -6,7 +6,7 @@ class Api::V1::ProductsController < Api::V1::BaseController
 
   # Define what columns can be ordered by
   def allowed_order_columns
-    %w[id created_at updated_at name price category league]
+    %w[id created_at updated_at name price]
   end
 
   # Custom index action for products with special filtering
@@ -32,16 +32,35 @@ class Api::V1::ProductsController < Api::V1::BaseController
     end
   end
 
-  # Categories endpoint
+  # Categories endpoint - returns filter options
   def categories
-    categories = @clazz.active.distinct.pluck(:category)
+    filter_options = {
+      clubs: Club.all.map { |c| { id: c.id, name: c.name } },
+      seasons: Season.all.map { |s| { id: s.id, name: s.name } },
+      kit_categories: KitCategory.all.map { |kc| { id: kc.id, name: kc.name } },
+      kit_types: KitType.all.map { |kt| { id: kt.id, name: kt.name } },
+      product_categories: ProductCategory.all.map { |pc| { id: pc.id, name: pc.name, age_group: pc.age_group } }
+    }
 
-    render_success(data: categories, serializer_options: {})
+    render_success(data: filter_options, serializer_options: {})
   end
 
   private
 
   def model_params
-    params.expect(product: [ :name, :price, :category, :league, :customization_price, :description, :front_image, :back_image ]).permit!
+    params.expect(product: [
+      :name,
+      :price,
+      :club_id,
+      :season_id,
+      :kit_category_id,
+      :kit_type_id,
+      :product_category_id,
+      :customization_price,
+      :description,
+      :front_image,
+      :back_image,
+      gallery_images: []
+    ]).permit!
   end
 end

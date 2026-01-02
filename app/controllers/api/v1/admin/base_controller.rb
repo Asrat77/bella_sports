@@ -4,8 +4,20 @@ class Api::V1::Admin::BaseController < Api::V1::BaseController
   private
 
   def require_admin!
-    # TODO: Implement admin authentication
-    # For now, assume authenticated user is admin or use magic link token
-    # head :forbidden unless current_user&.admin?
+    token = request.headers["Authorization"]&.sub(/^Bearer /, "")
+    @current_admin = Admin.active.find_by(api_token: token)
+
+    head :unauthorized unless @current_admin
+  end
+
+  attr_reader :current_admin
+
+  def custom_serializer_class
+    return unless @clazz
+
+    base_klass_name = @clazz.name.split("::").last
+    "#{base_klass_name}Serializer".constantize
+  rescue NameError
+    nil
   end
 end

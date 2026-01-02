@@ -4,23 +4,14 @@ module JsonResponse
   private
 
   def render_success(data:, serializer_options: {}, status: :ok)
-    # Determine serializer
     serializer = determine_serializer(data)
 
     if data.is_a?(ActiveRecord::Relation) || data.is_a?(Array)
-      # For collections, use CollectionSerializer
-      render(
-        json: ActiveModel::Serializer::CollectionSerializer.new(
-          data,
-          serializer: serializer,
-          **serializer_options
-        ).as_json,
-        status: status
-      )
+      serialized_data = data.map { |item| serializer.new(item, serializer_options).serializable_hash }
+      render(json: serialized_data, status: status)
     else
-      # For single objects
       render(
-        json: serializer ? serializer.new(data, serializer_options).as_json : data,
+        json: serializer ? serializer.new(data, serializer_options).serializable_hash : data,
         status: status
       )
     end
@@ -43,24 +34,20 @@ module JsonResponse
   end
 
   def determine_serializer(data)
-    # If data is a single record
+    return custom_serializer_class if respond_to?(:custom_serializer_class, true)
+
     if data.is_a?(ActiveRecord::Base)
       serializer_for_class(data.class)
     elsif data.is_a?(Array) && data.first.is_a?(ActiveRecord::Base)
       serializer_for_class(data.first.class)
     elsif data.is_a?(ActiveRecord::Relation)
       serializer_for_class(data.klass)
-    else
-      # Fallback to no serializer
-      nil
     end
   end
 
   def serializer_for_class(klass)
-    # Try to find serializer based on class name
     "#{klass.name}Serializer".constantize
   rescue NameError
-    # Fallback to ApplicationSerializer or no serializer
     ApplicationSerializer
   end
 end
