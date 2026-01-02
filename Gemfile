@@ -50,7 +50,7 @@ group :development, :test do
 end
 
 # Bella Sports API dependencies
-gem "active_model_serializers", "~> 0.10.0"  # JSON serialization
+gem "active_model_serializers" # JSON serialization
 gem "pg_search"                              # Full-text search for PostgreSQL
 
 gem "dotenv-rails", "~> 3.2", group: :development
