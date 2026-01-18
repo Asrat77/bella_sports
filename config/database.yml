@@ -82,6 +82,7 @@ production:
     <<: *default
     url: <%= ENV["DATABASE_URL"] %>
     password: <%= ENV["POSTGRES_PASSWORD"] %>
+    username: <%= ENV["POSTGRES_USER"] %>
   cache:
     <<: *primary_production
     url: <%= ENV["CACHE_DATABASE_URL"] %>
