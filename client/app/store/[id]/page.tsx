@@ -2,26 +2,63 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout';
-import { mockProducts } from '@/lib/mockData';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useCartStore } from '@/store/useCartStore';
 import styles from './page.module.css';
+import api from '@/lib/api';
+import { Product } from '@/types';
+import { Loader2 } from 'lucide-react';
 
 export default function ProductDetailPage() {
     const params = useParams();
     const id = params.id as string;
     const router = useRouter();
-    const product = mockProducts.find((p) => p.id === id);
 
-    const [selectedSize, setSelectedSize] = useState('M');
+    const [product, setProduct] = useState<Product | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    const [selectedSize, setSelectedSize] = useState('');
     const [personalize, setPersonalize] = useState(false);
     const [customName, setCustomName] = useState('');
     const [customNumber, setCustomNumber] = useState('');
     const { addItem, toggleCart } = useCartStore();
 
-    if (!product) {
+    useEffect(() => {
+        const fetchProduct = async () => {
+            try {
+                const response = await api.get(`/products/${id}`);
+                setProduct(response.data);
+
+                // Select first available size by default
+                const firstAvailable = response.data.stock_levels?.find((s: any) => s.quantity > 0);
+                if (firstAvailable) {
+                    setSelectedSize(firstAvailable.size);
+                }
+            } catch (err) {
+                console.error('Failed to fetch product', err);
+                setError('Product not found or unavailable');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (id) {
+            fetchProduct();
+        }
+    }, [id]);
+
+    if (loading) {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="animate-spin text-gray-400" size={32} />
+            </div>
+        );
+    }
+
+    if (!product || error) {
         return (
             <div className={styles.errorContainer}>
                 <h1>Product Not Found</h1>
@@ -30,19 +67,27 @@ export default function ProductDetailPage() {
         );
     }
 
+    // Calculations (prices are in cents)
+    const basePrice = product.price / 100;
+    const customizationPrice = product.customization_price / 100;
+    const currentPrice = basePrice + (personalize ? customizationPrice : 0);
+
     const handleAddToCart = () => {
+        if (!selectedSize) {
+            alert('Please select a size');
+            return;
+        }
+
         addItem({
             productId: product.id,
             name: product.name,
-            price: product.price + (personalize ? 500 : 0),
-            image: product.image,
+            price: currentPrice, // Store expects number (assuming ETB unit based on mock)
+            image: product.thumbnail_image_url || '/placeholder.png', // Fallback
             size: selectedSize,
             customization: personalize ? { name: customName, number: customNumber } : undefined,
         });
         toggleCart(true);
     };
-
-    const sizes = ['S', 'M', 'L', 'XL', 'XXL'];
 
     return (
         <div className={styles.pageWrapper}>
@@ -58,7 +103,11 @@ export default function ProductDetailPage() {
                         <div className={styles.imageSection}>
                             <div className={styles.mainImageContainer}>
                                 <Image
-                                    src={personalize && product.backImage ? product.backImage : product.image}
+                                    src={
+                                        personalize && product.back_image_url
+                                            ? product.back_image_url
+                                            : (product.thumbnail_image_url || '/placeholder.png')
+                                    }
                                     alt={product.name}
                                     fill
                                     className={styles.mainImage}
@@ -74,37 +123,57 @@ export default function ProductDetailPage() {
                                     </div>
                                 )}
                             </div>
+
+                            {/* Thumbnails (Gallery) */}
+                            {product.gallery_image_urls && product.gallery_image_urls.length > 0 && (
+                                <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
+                                    {[product.thumbnail_image_url, product.back_image_url, ...product.gallery_image_urls].filter(Boolean).map((url, i) => (
+                                        <div key={i} className="relative w-16 h-16 border rounded cursor-pointer shrink-0">
+                                            <Image
+                                                src={url!}
+                                                alt="Gallery"
+                                                fill
+                                                style={{ objectFit: 'cover' }}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* Right: Info & Options */}
                         <div className={styles.infoSection}>
                             <div className={styles.header}>
-                                <span className={styles.category}>{product.category}</span>
+                                <span className={styles.category}>{product.club_name || product.season_name}</span>
                                 <h1 className={styles.title}>{product.name}</h1>
-                                <div className={styles.price}>{product.price.toLocaleString()} ETB</div>
+                                <div className={styles.price}>{currentPrice.toLocaleString()} ETB</div>
                             </div>
 
                             <div className={styles.description}>
-                                <p>
-                                    Authentic match-day kit as worn by the pros. Breathable moisture-wicking fabric
-                                    designed for maximum performance on the pitch and premium style on the streets.
-                                </p>
+                                <p>{product.description}</p>
                             </div>
 
                             {/* Size Selection */}
                             <div className={styles.optionGroup}>
                                 <h3 className={styles.optionLabel}>Select Size</h3>
                                 <div className={styles.sizeGrid}>
-                                    {sizes.map((size) => (
-                                        <button
-                                            key={size}
-                                            className={`${styles.sizeButton} ${selectedSize === size ? styles.selectedSize : ''}`}
-                                            onClick={() => setSelectedSize(size)}
-                                        >
-                                            {size}
-                                        </button>
-                                    ))}
+                                    {product.stock_levels?.map((level) => {
+                                        const disabled = level.quantity <= 0;
+                                        return (
+                                            <button
+                                                key={level.size}
+                                                disabled={disabled}
+                                                className={`${styles.sizeButton} ${selectedSize === level.size ? styles.selectedSize : ''} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                onClick={() => !disabled && setSelectedSize(level.size)}
+                                            >
+                                                {level.size}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
+                                {product.stock_levels && product.stock_levels.every(l => l.quantity === 0) && (
+                                    <p className="text-red-500 text-sm mt-2">Out of stock</p>
+                                )}
                             </div>
 
                             {/* Personalization */}
@@ -143,7 +212,7 @@ export default function ProductDetailPage() {
                                                 onChange={(e) => setCustomNumber(e.target.value.replace(/\D/g, ''))}
                                             />
                                         </div>
-                                        <p className={styles.hint}>+500 ETB for customization</p>
+                                        <p className={styles.hint}>+{customizationPrice} ETB for customization</p>
                                     </div>
                                 )}
                             </div>
@@ -153,8 +222,9 @@ export default function ProductDetailPage() {
                                 <button
                                     className={`btn btn-primary ${styles.addToCart}`}
                                     onClick={handleAddToCart}
+                                    disabled={!selectedSize}
                                 >
-                                    Add to Cart — {(product.price + (personalize ? 500 : 0)).toLocaleString()} ETB
+                                    Add to Cart — {currentPrice.toLocaleString()} ETB
                                 </button>
                             </div>
 

@@ -1,5 +1,4 @@
 class StockTransferSerializer < ApplicationSerializer
-  self.root = :stock_transfer
 
   attributes :id, :size, :quantity, :notes, :created_at
 

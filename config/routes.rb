@@ -14,7 +14,7 @@ Rails.application.routes.draw do
       end
 
       resources :orders, only: [ :create, :show ] do
-        member do
+        collection do
           get "track/:tracking_code", to: "orders#track", as: :track
         end
       end
@@ -32,7 +32,12 @@ Rails.application.routes.draw do
 
       # Admin API
       namespace :admin do
-        resources :products
+        post "auth/login", to: "sessions#create"
+        resources :products do
+          collection do
+            get :form_options
+          end
+        end
         resources :orders, only: [ :index, :show ] do
           member do
             patch :update_status

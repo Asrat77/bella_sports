@@ -17,11 +17,14 @@
     background: #0D1610;
     border: 1px solid rgba(255, 255, 255, 0.1);
     width: 100%;
-    max-width: 500px;
+    max-width: 700px;
     border-radius: var(--radius-2xl);
     overflow: hidden;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     animation: modalEnter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
 }
 
 @keyframes modalEnter {
@@ -62,41 +65,55 @@
     color: var(--accent-red);
 }
 
-.form {
+/* Tab Navigation */
+.tabs {
+    display: flex;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 0 var(--space-lg);
+}
+
+.tabBtn {
+    background: none;
+    border: none;
+    padding: var(--space-lg);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    position: relative;
+    white-space: nowrap;
+}
+
+.activeTab {
+    color: var(--accent-gold);
+}
+
+.activeTab::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: var(--space-lg);
+    right: var(--space-lg);
+    height: 2px;
+    background: var(--accent-gold);
+}
+
+/* Form Content */
+.formContent {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.tabPane {
     padding: var(--space-xl);
     display: flex;
     flex-direction: column;
-    gap: var(--space-lg);
-}
-
-.uploadArea {
-    width: 100%;
-    height: 120px;
-    border: 2px dashed rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius-lg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.uploadArea:hover {
-    border-color: var(--accent-gold);
-    background: rgba(255, 215, 0, 0.02);
-}
-
-.preview {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.uploadIcon {
-    opacity: 0.5;
+    gap: var(--space-xl);
 }
 
 .inputGroup {
@@ -110,69 +127,173 @@
     text-transform: uppercase;
     color: var(--text-muted);
     font-weight: 700;
-    letter-spacing: 0.05em;
 }
 
 .inputGroup input,
-.inputGroup select {
+.inputGroup select,
+.inputGroup textarea {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: var(--radius-md);
     padding: 12px;
     color: var(--text-primary);
     font-size: 0.9rem;
-    transition: all 0.2s ease;
 }
 
 .inputGroup input:focus,
-.inputGroup select:focus {
+.inputGroup select:focus,
+.inputGroup textarea:focus {
     outline: none;
     border-color: var(--accent-gold);
-    background: rgba(255, 255, 255, 0.05);
 }
 
 .grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-lg);
+    gap: var(--space-xl);
 }
 
-.actions {
+.checkboxGroup {
+    padding: var(--space-sm) 0;
+}
+
+.checkboxLabel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+/* Images Tab */
+.imageGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xl);
+}
+
+.dropZone {
+    aspect-ratio: 1;
+    border: 2px dashed rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    color: var(--text-muted);
+}
+
+.imgPreview {
+    object-fit: contain;
+}
+
+.galleryGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.galleryItem,
+.addGallery {
+    aspect-ratio: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* Badges */
+.badgeGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.badgeCheckbox {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 12px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+/* Inventory Table */
+.inventoryTableWrapper {
+    overflow-x: auto;
+}
+
+.inventoryTable {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.inventoryTable th {
+    text-align: center;
+    padding: 12px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.inventoryTable td {
+    padding: 8px;
+    text-align: center;
+}
+
+.stockInput {
+    width: 60px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    padding: 6px;
+    color: var(--text-primary);
+    text-align: center;
+}
+
+.footer {
+    padding: var(--space-xl);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.01);
+}
+
+.btnGroup {
     display: flex;
     justify-content: flex-end;
     gap: var(--space-md);
-    margin-top: var(--space-lg);
-    padding-top: var(--space-xl);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 @media (max-width: 640px) {
-    .overlay {
-        padding: 0;
-        align-items: flex-end;
-    }
-
     .modal {
-        border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-        border-bottom: none;
-        animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        max-width: 100%;
+        border-radius: 20px 20px 0 0;
+        margin-bottom: 0;
     }
 
-    @keyframes slideUp {
-        from {
-            transform: translateY(100%);
-        }
-
-        to {
-            transform: translateY(0);
-        }
-    }
-
-    .grid {
+    .grid,
+    .imageGrid {
         grid-template-columns: 1fr;
     }
 
-    .form {
-        padding: var(--space-lg);
+    .tabs {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+        display: none;
     }
 }

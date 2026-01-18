@@ -6,12 +6,20 @@ class Admin::SessionsController < ApplicationController
     admin = Admin.active.find_by(email: params[:email])
 
     if admin&.authenticate(params[:password])
-      session[:admin_id] = admin.id
+      # session[:admin_id] = admin.id # Not needed for stateless API
       admin.regenerate_api_token! # Generate new token on login
-      redirect_to admin_root_path, notice: "Logged in successfully. API Token: #{admin.api_token}"
+      
+      render json: {
+        token: admin.api_token,
+        admin: {
+          id: admin.id,
+          email: admin.email,
+          name: admin.name,
+          role: admin.role
+        }
+      }, status: :ok
     else
-      flash.now[:alert] = "Invalid email or password"
-      render :new, status: :unprocessable_entity
+      render json: { error: "Invalid email or password" }, status: :unauthorized
     end
   end
 

@@ -33,6 +33,16 @@ class Api::V1::Admin::ProductsController < Api::V1::Admin::BaseController
     head :no_content
   end
 
+  def form_options
+    render json: {
+      clubs: Club.active.order(:name).select(:id, :name),
+      seasons: Season.active.order(sort_order: :desc).select(:id, :name),
+      kit_categories: KitCategory.order(:sort_order).map { |c| { id: c.id, name: c.name, kit_types: c.kit_types.select(:id, :name) } },
+      product_categories: ProductCategory.order(:sort_order).map { |c| { id: c.id, name: c.name, product_type: c.product_type, age_group: c.age_group, valid_sizes: c.valid_sizes } },
+      branches: Branch.active.order(:sort_order).select(:id, :name)
+    }
+  end
+
   private
 
   def model_params
@@ -46,9 +56,11 @@ class Api::V1::Admin::ProductsController < Api::V1::Admin::BaseController
       :customization_price,
       :description,
       :active,
-      :front_image,
+      :thumbnail_image,
       :back_image,
-      gallery_images: []
+      { gallery_images: [] },
+      { inventory_records_attributes: [:id, :branch_id, :size, :quantity, :_destroy] },
+      { product_badges_attributes: [:id, :badge_type, :_destroy] }
     ]).permit!
   end
 end

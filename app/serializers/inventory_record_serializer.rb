@@ -1,5 +1,4 @@
 class InventoryRecordSerializer < ApplicationSerializer
-  self.root = :inventory_record
 
   attributes :id,
     :size,

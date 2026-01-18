@@ -1,9 +1,7 @@
 class Api::V1::BranchesController < Api::V1::BaseController
   def index
-    data = @clazz.active.ordered
-
-    index do
-      data
+    super do
+      data = @clazz.active.ordered
     end
   end
 

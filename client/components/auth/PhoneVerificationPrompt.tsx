@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuthStore, getAuthHeaders } from '@/store/useAuthStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { Smartphone, ExternalLink, Clock } from 'lucide-react';
 import styles from './PhoneVerificationPrompt.module.css';
+import toast from 'react-hot-toast';
 
 interface PhoneVerificationPromptProps {
     onDismiss?: () => void;
@@ -21,22 +22,34 @@ export default function PhoneVerificationPrompt({ onDismiss }: PhoneVerification
         }
     }, [user]);
 
+    // Lock body scroll when prompt is visible
+    useEffect(() => {
+        const isVisible = user && !user.phoneVerified && !isVerified;
+        if (isVisible) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [user, isVerified]);
+
     // Poll for phone verification status
     useEffect(() => {
         if (!user || user.phoneVerified) return;
 
         const interval = setInterval(async () => {
             try {
-                const { fetchWithAuth } = await import('@/lib/api');
-                const response = await fetchWithAuth('/api/v1/auth/me');
+                // Use standard API client
+                const { default: api } = await import('@/lib/api');
+                const response = await api.get('/auth/me');
 
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data.data.phoneVerified) {
-                        updateUser({ phoneVerified: true, phone_number: data.data.phone_number });
-                        setIsVerified(true);
-                        onDismiss?.();
-                    }
+                if (response.data?.data?.phoneVerified) {
+                    updateUser({ phoneVerified: true, phone_number: response.data.data.phone_number });
+                    setIsVerified(true);
+                    toast.success('Phone number verified successfully!');
+                    onDismiss?.();
                 }
             } catch (error) {
                 console.error('Error checking phone verification status:', error);

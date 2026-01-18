@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
     LayoutDashboard,
@@ -18,10 +18,40 @@ import {
 } from 'lucide-react';
 import styles from './layout.module.css';
 import { useState, useEffect } from 'react';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const router = useRouter();
     const [menuOpen, setMenuOpen] = useState(false);
+    const { isAdminAuthenticated, adminUser } = useAuthStore();
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    useEffect(() => {
+        // Protect admin routes
+        if (isClient && !isAdminAuthenticated && pathname !== '/admin/login') {
+            router.push('/admin/login');
+        }
+
+        // Redirect to dashboard if logged in and on login page
+        if (isClient && isAdminAuthenticated && pathname === '/admin/login') {
+            router.push('/admin');
+        }
+    }, [isAdminAuthenticated, pathname, router, isClient]);
+
+    // Render plain children (login page) without sidebar if on login page
+    if (pathname === '/admin/login') {
+        return <>{children}</>;
+    }
+
+    // Don't render sidebar until we confirmed auth to avoid flash (optional) or just rely on redirect
+    if (!isAdminAuthenticated && isClient) {
+        return null; // or loading spinner
+    }
 
     const menuItems = [
         { id: 'dashboard', icon: LayoutDashboard, label: 'Overview', href: '/admin' },

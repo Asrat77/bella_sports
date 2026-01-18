@@ -17,6 +17,9 @@ class Product < ApplicationRecord
   has_many :inventory_records, dependent: :destroy
   has_many :giveaways, dependent: :restrict_with_error
 
+  accepts_nested_attributes_for :inventory_records, allow_destroy: true
+  accepts_nested_attributes_for :product_badges, allow_destroy: true
+
   validates :name, presence: true
   validates :price, presence: true, numericality: { greater_than: 0 }
   validates :club, presence: true
@@ -24,7 +27,7 @@ class Product < ApplicationRecord
   validates :kit_category, presence: true
   validates :product_category, presence: true
 
-  validate :size_matches_age_group
+
 
   scope :active, -> { where(active: true) }
   scope :by_club, ->(club) { where(club: club) }
@@ -66,16 +69,5 @@ class Product < ApplicationRecord
 
   private
 
-  def size_matches_age_group
-    return unless product_category && size.present?
 
-    adult_sizes = ProductCategory::ADULT_SIZES
-    kids_sizes = ProductCategory::KIDS_SIZES
-
-    if product_category.age_group == "ADULT"
-      errors.add(:size, "is not a valid adult size") unless adult_sizes.include?(size.to_s)
-    elsif product_category.age_group == "KIDS"
-      errors.add(:size, "is not a valid kids size") unless kids_sizes.include?(size.to_s)
-    end
-  end
 end

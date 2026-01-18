@@ -21,6 +21,44 @@
     color: var(--text-muted);
 }
 
+.tabs {
+    display: flex;
+    gap: var(--space-md);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 2px;
+}
+
+.tabBtn {
+    background: none;
+    border: none;
+    padding: var(--space-md) var(--space-xl);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.tabBtn:hover {
+    color: var(--text-primary);
+}
+
+.activeTab {
+    color: var(--accent-gold);
+}
+
+.activeTab::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent-gold);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
 .addBtn {
     height: 40px;
     padding: 0 var(--space-lg);
@@ -214,6 +252,101 @@
 .iconBtn:hover {
     background: rgba(255, 255, 255, 0.05);
     color: var(--text-primary);
+}
+
+.stockCellBtn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    min-width: 40px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.stockCellBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--accent-gold);
+}
+
+.inventoryTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+}
+
+/* Settings Tab */
+.settingsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-xl);
+}
+
+.settingsCard {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: var(--radius-xl);
+    padding: var(--space-xl);
+    display: flex;
+    align-items: center;
+    gap: var(--space-xl);
+    transition: all 0.2s ease;
+}
+
+.settingsCard:hover {
+    border-color: var(--accent-gold);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.cardIcon {
+    width: 48px;
+    height: 48px;
+    background: rgba(255, 215, 0, 0.05);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-gold);
+}
+
+.cardInfo {
+    flex: 1;
+}
+
+.cardInfo h4 {
+    font-size: 1rem;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.cardInfo p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.cardBtn {
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cardBtn:hover {
+    background: var(--text-primary);
+    color: var(--background-dark);
+}
+
+.transfersTab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
 }
 
 .danger:hover {

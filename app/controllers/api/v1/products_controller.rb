@@ -11,25 +11,19 @@ class Api::V1::ProductsController < Api::V1::BaseController
 
   # Custom index action for products with special filtering
   def index
-    # Start with active products only
-    data = @clazz.active
-
-    super do
-      data
-    end
+    super
   end
 
   # Search endpoint
+  # Search endpoint
   def search
-    data = @clazz.active
-
+    @clazz = @clazz.active
+    
     if params[:q].present?
-      data = data.search(params[:q])
+      @clazz = @clazz.search(params[:q])
     end
 
-    index do
-      data
-    end
+    index
   end
 
   # Categories endpoint - returns filter options
