@@ -99,7 +99,8 @@ product_categories_data = [
   { name: "KIDS JERSEY", age_group: "KIDS", product_type: "JERSEY", sort_order: 1 },
   { name: "SWEATPANT", age_group: "ADULT", product_type: "SWEATPANT", sort_order: 2 },
   { name: "SHORTS", age_group: "ADULT", product_type: "SHORTS", sort_order: 3 },
-  { name: "SCARF", age_group: "ADULT", product_type: "SCARF", sort_order: 4 }
+  { name: "SCARF", age_group: "ADULT", product_type: "SCARF", sort_order: 4 },
+  { name: "BOOTS", age_group: "ADULT", product_type: "FOOTWEAR", sort_order: 5 }
 ]
 
 product_categories = product_categories_data.map do |cat_data|
@@ -141,6 +142,42 @@ clubs = clubs_data.map do |club_data|
 end
 puts "✓ Created #{clubs.size} clubs"
 
+# Create a Sample Product
+club = Club.find_by(name: "MAN. UTD")
+season = Season.find_by(name: "24/25")
+kit_category = KitCategory.find_by(name: "FAN")
+kit_type = KitType.find_by(name: "HOME")
+product_category = ProductCategory.find_by(name: "ADULT JERSEY")
+
+if club && season && kit_category && product_category
+  product = Product.find_or_create_by!(name: "Man Utd Home 24/25 User Test") do |p|
+    p.club = club
+    p.season = season
+    p.kit_category = kit_category
+    p.kit_type = kit_type
+    p.product_category = product_category
+    p.price = 350000 # 3500.00 ETB
+    p.customization_price = 50000 # 500.00 ETB
+    p.description = "Authentic home jersey for the 24/25 season."
+    p.active = true
+  end
+
+  # Create stock levels (InventoryRecords)
+  # Assign to Main Warehouse (STORE)
+  main_branch = Branch.find_by(name: "STORE")
+
+  ["S", "M", "L", "XL"].each do |size|
+    InventoryRecord.find_or_create_by!(product: product, size: size, branch: main_branch) do |ir|
+      ir.quantity = 20
+      # ir.min_threshold = 5 # InventoryRecord doesn't seem to have min_threshold based on file view, so omitting
+    end
+  end
+
+  puts "✓ Created sample product: #{product.name} with stock"
+else
+  puts "⚠️ Skipped creating sample product due to missing dependencies"
+end
+
 puts ""
 puts "🎉 Database seeded successfully!"
 puts ""
@@ -152,5 +189,8 @@ puts "  • Kit Categories: #{kit_categories.size}"
 puts "  • Kit Types: #{kit_types.size}"
 puts "  • Product Categories: #{product_categories.size}"
 puts "  • Clubs: #{clubs.size}"
+if defined?(product) && product
+  puts "  • Products: 1"
+end
 puts ""
 puts "🚀 Ready to test the API!"

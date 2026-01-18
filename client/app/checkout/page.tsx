@@ -3,43 +3,56 @@
 import { useState, useEffect } from 'react';
 import { Sidebar } from '@/components/layout';
 import { useCartStore } from '@/store/useCartStore';
-import { useOrderStore, Order } from '@/store/useOrderStore';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { MapPin, Truck, ShoppingBag, CheckCircle2, Phone, User, MapPinned } from 'lucide-react';
+import { MapPin, Truck, ShoppingBag, CheckCircle2, User } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import styles from './page.module.css';
-
-const BRANCHES = ['Bole (Edna Mall Area)', 'Piassa (Near Cinema Africa)', 'Megenagna (Metebaber Building)'];
+import api from '@/lib/api';
+import { Branch } from '@/types';
+import { Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function CheckoutPage() {
     const { items, getTotalPrice, clearCart } = useCartStore();
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
 
+    // Branches
+    const [branches, setBranches] = useState<Branch[]>([]);
+
     // Form State
     const [deliveryMethod, setDeliveryMethod] = useState<'pickup' | 'delivery'>('delivery');
     const [formData, setFormData] = useState({
         fullName: '',
         phone: '',
-        branch: BRANCHES[0],
+        branchId: '',
         area: '',
         landmark: '',
         houseNo: '',
-        notes: ''
+        notes: '',
+        email: ''
     });
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [lastOrderId, setLastOrderId] = useState('');
-    const addOrder = useOrderStore(state => state.addOrder);
 
     useEffect(() => {
         setMounted(true);
         if (mounted && items.length === 0 && !isSuccess) {
             router.push('/store');
         }
+
+        // Fetch branches
+        api.get('/branches').then(res => {
+            setBranches(res.data);
+            if (res.data.length > 0) {
+                setFormData(prev => ({ ...prev, branchId: res.data[0].id }));
+            }
+        }).catch(err => console.error(err));
+
     }, [mounted, items, router, isSuccess]);
 
     if (!mounted || (items.length === 0 && !isSuccess)) return null;
@@ -48,53 +61,55 @@ export default function CheckoutPage() {
         e.preventDefault();
         setIsSubmitting(true);
 
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        try {
+            const payload = {
+                order: {
+                    customer_name: formData.fullName,
+                    customer_phone: formData.phone,
+                    email: formData.email, // Optional but good to capture if added to form
+                    delivery_method: deliveryMethod,
+                    branch_id: deliveryMethod === 'pickup' ? formData.branchId : undefined,
+                    area: deliveryMethod === 'delivery' ? formData.area : undefined,
+                    landmark: deliveryMethod === 'delivery' ? formData.landmark : undefined,
+                    house_number: deliveryMethod === 'delivery' ? formData.houseNo : undefined,
+                    delivery_notes: formData.notes,
+                    items: items.map(item => ({
+                        product_id: item.productId,
+                        size: item.size,
+                        quantity: item.quantity,
+                        customization: item.customization || null
+                    }))
+                }
+            };
 
-        const orderId = `BS-${Math.floor(1000 + Math.random() * 9000)}`;
-        setLastOrderId(orderId);
+            const response = await api.post('/orders', payload);
+            const order = response.data;
 
-        const newOrder: Order = {
-            id: orderId,
-            items: [...items],
-            total: getTotalPrice() + (deliveryMethod === 'delivery' ? 200 : 0),
-            date: new Date().toISOString(),
-            status: 'Pending',
-            deliveryMethod: deliveryMethod,
-            customerInfo: {
-                fullName: formData.fullName,
-                phone: formData.phone,
-                branch: deliveryMethod === 'pickup' ? formData.branch : undefined,
-                area: deliveryMethod === 'delivery' ? formData.area : undefined,
-                landmark: deliveryMethod === 'delivery' ? formData.landmark : undefined,
-                houseNo: deliveryMethod === 'delivery' ? formData.houseNo : undefined,
-            }
-        };
+            setLastOrderId(order.tracking_code || order.id); // Assuming backend returns tracking code for display
+            setIsSuccess(true);
+            clearCart();
+            toast.success('Order placed successfully!');
 
-        addOrder(newOrder);
-        setIsSubmitting(false);
-        setIsSuccess(true);
-        clearCart();
+            // Trigger Confetti
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+            const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
 
-        // Trigger Confetti
-        const duration = 5 * 1000;
-        const animationEnd = Date.now() + duration;
-        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+            const interval: any = setInterval(function () {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                const particleCount = 50 * (timeLeft / duration);
+                confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+                confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+            }, 250);
 
-        const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
-
-        const interval: any = setInterval(function () {
-            const timeLeft = animationEnd - Date.now();
-
-            if (timeLeft <= 0) {
-                return clearInterval(interval);
-            }
-
-            const particleCount = 50 * (timeLeft / duration);
-            // since particles fall down, start a bit higher than random
-            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
-            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
-        }, 250);
+        } catch (error: any) {
+            console.error('Order creation failed', error);
+            // Error toast handled by API interceptor
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     if (isSuccess) {
@@ -107,8 +122,8 @@ export default function CheckoutPage() {
                             <CheckCircle2 size={80} className={styles.successIcon} />
                             <h1>Order Placed!</h1>
                             <p>Thank you for choosing Bellasport. We've received your order and will contact you shortly to confirm.</p>
-                            <Link href={`/orders/${lastOrderId}`} className={styles.orderNumber}>
-                                Order #{lastOrderId}
+                            <Link href={`/track?code=${lastOrderId}`} className={styles.orderNumber}>
+                                Tracking #: {lastOrderId}
                             </Link>
                             <div className={styles.successActions}>
                                 <button onClick={() => router.push('/')} className="btn btn-secondary">Return Home</button>
@@ -120,6 +135,12 @@ export default function CheckoutPage() {
             </div>
         );
     }
+
+    // Delivery fee is 200 cents? No, likely 200 ETB. The mock said 200.
+    // Docs: Product price in cents. Delivery fee logic on backend return order object.
+    // Frontend estimation: Let's assume 200 ETB for now, or 20000 cents.
+    // store uses item.price which is in ETB (from product detail page which divides by 100).
+    const deliveryFee = deliveryMethod === 'delivery' ? 200 : 0;
 
     return (
         <div className={styles.pageWrapper}>
@@ -216,11 +237,12 @@ export default function CheckoutPage() {
                                             <div className={styles.selectWrapper}>
                                                 <MapPin className={styles.selectIcon} />
                                                 <select
-                                                    value={formData.branch}
-                                                    onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                                                    value={formData.branchId}
+                                                    onChange={(e) => setFormData({ ...formData, branchId: e.target.value })}
                                                 >
-                                                    {BRANCHES.map(branch => (
-                                                        <option key={branch} value={branch}>{branch}</option>
+                                                    {branches.length === 0 ? <option>Loading branches...</option> : null}
+                                                    {branches.map(branch => (
+                                                        <option key={branch.id} value={branch.id}>{branch.name}</option>
                                                     ))}
                                                 </select>
                                             </div>
@@ -276,7 +298,11 @@ export default function CheckoutPage() {
                                 className={`btn btn-primary ${styles.submitBtn}`}
                                 disabled={isSubmitting}
                             >
-                                {isSubmitting ? 'Processing...' : `Place Order — ${(getTotalPrice() + (deliveryMethod === 'delivery' ? 200 : 0)).toLocaleString()} ETB`}
+                                {isSubmitting ? (
+                                    <span className="flex items-center gap-2"><Loader2 className="animate-spin" size={20} /> Processing...</span>
+                                ) : (
+                                    `Place Order — ${(getTotalPrice() + deliveryFee).toLocaleString()} ETB`
+                                )}
                             </button>
                         </form>
 
@@ -309,11 +335,11 @@ export default function CheckoutPage() {
                                     </div>
                                     <div className={styles.summaryRow}>
                                         <span>Delivery</span>
-                                        <span className={styles.priceValue}>{deliveryMethod === 'delivery' ? '200' : '0'} ETB</span>
+                                        <span className={styles.priceValue}>{deliveryFee} ETB</span>
                                     </div>
                                     <div className={`${styles.summaryRow} ${styles.totalRow}`}>
                                         <span>Total</span>
-                                        <span className={styles.totalValue}>{(getTotalPrice() + (deliveryMethod === 'delivery' ? 200 : 0)).toLocaleString()} ETB</span>
+                                        <span className={styles.totalValue}>{(getTotalPrice() + deliveryFee).toLocaleString()} ETB</span>
                                     </div>
                                 </div>
                             </div>

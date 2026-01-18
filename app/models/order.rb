@@ -11,7 +11,7 @@ class Order < ApplicationRecord
   validates :delivery_method, presence: true, inclusion: { in: %w[pickup delivery] }
   validates :tracking_code, presence: true, uniqueness: true
 
-  before_create :generate_tracking_code
+  before_validation :generate_tracking_code, on: :create
   before_save :calculate_totals
 
   scope :by_status, ->(status) { joins(:order_status).where(order_statuses: { status: status }) }
@@ -39,18 +39,19 @@ class Order < ApplicationRecord
     customization_number = customization&.dig("number")
 
     item = order_items.find_or_initialize_by(
-      product_snapshot: product_snapshot_for(product),
+      product: product,
       size: size,
       customization_name: customization_name,
       customization_number: customization_number
-    )
+    ) do |oi|
+      oi.product_snapshot = product_snapshot_for(product)
+      oi.quantity = 0
+    end
 
     item.quantity += quantity
     item.customization_price = product.customization_price if customization.present?
     item.unit_price = calculate_unit_price(product, customization.present?)
-    item.line_total = item.unit_price * item.quantity
-
-    item.save!
+    
     item
   end
 
@@ -82,8 +83,8 @@ class Order < ApplicationRecord
   end
 
   def calculate_totals
-    self.subtotal = order_items.sum(&:line_total)
-    self.total = subtotal + delivery_fee
+    self.subtotal = order_items.map { |item| (item.unit_price || 0) * (item.quantity || 0) }.sum
+    self.total = subtotal + (delivery_fee || 0)
   end
 
   def product_snapshot_for(product)
@@ -91,11 +92,35 @@ class Order < ApplicationRecord
       "id" => product.id,
       "name" => product.name,
       "price" => product.price,
-      "image" => product.front_image.attached? ? Rails.application.routes.url_helpers.rails_blob_url(product.front_image) : nil
+      "image" => product.thumbnail_image.attached? ? Rails.application.routes.url_helpers.rails_blob_url(product.thumbnail_image) : nil
     }
   end
 
   def calculate_unit_price(product, has_customization = false)
     has_customization ? product.price + product.customization_price : product.price
+  end
+  after_create :deduct_inventory
+
+  private
+
+  def deduct_inventory
+    order_items.each do |item|
+      # Find inventory record for product and size
+      # Determine branch: if pickup, use order branch; if delivery, use first available or specific logic (simplifying to find any matching record for now)
+      
+      # Since we don't have robust multi-branch allocation logic yet, 
+      # we'll deduct from the first record that matches the size and has stock.
+      # In a real app, this would be more complex.
+      
+      record = InventoryRecord.where(product_id: item.product_id, size: item.size)
+                              .where("quantity >= ?", item.quantity)
+                              .first
+      
+      if record
+        record.decrement!(:quantity, item.quantity)
+      else
+        Rails.logger.warn "Inventory deduction failed for Order #{id}, Item #{item.product_name}: Insufficient stock"
+      end
+    end
   end
 end

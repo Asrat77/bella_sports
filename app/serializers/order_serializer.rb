@@ -1,5 +1,4 @@
 class OrderSerializer < ApplicationSerializer
-  self.root = :order
 
   attributes :id,
     :tracking_code,
@@ -24,9 +23,6 @@ class OrderSerializer < ApplicationSerializer
   has_one :order_status, serializer: OrderStatusSerializer
   has_many :order_items, serializer: OrderItemSerializer
 
-  def id
-    object.tracking_code
-  end
 
   def delivery_fee_formatted
     "#{format_price(object.delivery_fee)} ETB"

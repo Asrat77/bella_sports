@@ -1,8 +1,6 @@
-'use client';
-
 import Image from 'next/image';
 import Link from 'next/link';
-import { Product } from '@/lib/mockData';
+import { Product, BadgeType } from '@/types';
 import styles from './ProductCard.module.css';
 
 interface ProductCardProps {
@@ -14,13 +12,14 @@ export default function ProductCard({ product }: ProductCardProps) {
         <Link href={`/store/${product.id}`} className={styles.card}>
             <div className={styles.imageContainer}>
                 {/* Badges */}
-                {product.isNew && <span className={`${styles.badge} ${styles.badgeNew}`}>New</span>}
-                {product.isBestSeller && <span className={`${styles.badge} ${styles.badgeHot}`}>Best Seller</span>}
+                {product.badges?.includes(BadgeType.NEW) && <span className={`${styles.badge} ${styles.badgeNew}`}>New</span>}
+                {product.badges?.includes(BadgeType.BEST_SELLER) && <span className={`${styles.badge} ${styles.badgeHot}`}>Best Seller</span>}
+                {product.badges?.includes(BadgeType.SALE) && <span className={`${styles.badge} ${styles.badgeHot}`}>Sale</span>}
 
                 {/* Product Image */}
                 <div className={styles.imageWrapper}>
                     <Image
-                        src={product.image}
+                        src={product.thumbnail_image_url || '/placeholder.png'}
                         alt={product.name}
                         fill
                         className={styles.productImage}
@@ -31,10 +30,10 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
 
             <div className={styles.details}>
-                <span className={styles.league}>{product.league}</span>
+                <span className={styles.league}>{product.club_name || product.season_name}</span>
                 <h3 className={styles.name}>{product.name}</h3>
                 <div className={styles.footer}>
-                    <span className={styles.price}>{product.price.toLocaleString()} ETB</span>
+                    <span className={styles.price}>{product.price_formatted}</span>
                     <span className={styles.action}>Customize →</span>
                 </div>
             </div>

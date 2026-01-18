@@ -10,6 +10,7 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
     origins [
       "http://localhost:3000",
       "http://localhost:3001",
+      "http://localhost:5174",
       "https://bellasports.com",
       "https://superlative-dragon-ceecc3.netlify.app",
       /\Ahttps:\/\/.*\.ngrok-free\.app\z/

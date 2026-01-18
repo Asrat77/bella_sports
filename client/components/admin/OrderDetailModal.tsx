@@ -1,8 +1,9 @@
 'use client';
 
+import { useState, useRef, useEffect } from 'react';
 import { X, User, Phone, MapPin, Truck, ShoppingBag, Calendar } from 'lucide-react';
 import styles from './OrderDetailModal.module.css';
-import { Order } from '@/store/useOrderStore';
+import { Order } from '@/types';
 import Image from 'next/image';
 
 interface OrderDetailModalProps {
@@ -12,6 +13,18 @@ interface OrderDetailModalProps {
 }
 
 export default function OrderDetailModal({ order, onClose, onStatusUpdate }: OrderDetailModalProps) {
+    // Lock body scroll when modal is open
+    useEffect(() => {
+        if (order) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [order]);
+
     if (!order) return null;
 
     return (
@@ -19,10 +32,10 @@ export default function OrderDetailModal({ order, onClose, onStatusUpdate }: Ord
             <div className={styles.modal}>
                 <header className={styles.header}>
                     <div className={styles.titleGroup}>
-                        <h2>Order <span className="text-accent">#{order.id}</span></h2>
+                        <h2>Order <span className="text-accent">{order.tracking_code}</span></h2>
                         <span className={styles.date}>
                             <Calendar size={14} />
-                            {new Date(order.date).toLocaleDateString()}
+                            {new Date(order.created_at).toLocaleDateString()}
                         </span>
                     </div>
                     <button onClick={onClose} className={styles.closeBtn}>
@@ -39,14 +52,14 @@ export default function OrderDetailModal({ order, onClose, onStatusUpdate }: Ord
                                 <User size={16} />
                                 <div>
                                     <label>Full Name</label>
-                                    <p>{order.customerInfo.fullName}</p>
+                                    <p>{order.customer_name}</p>
                                 </div>
                             </div>
                             <div className={styles.infoRow}>
                                 <Phone size={16} />
                                 <div>
                                     <label>Phone Number</label>
-                                    <p>+251 {order.customerInfo.phone}</p>
+                                    <p>{order.customer_phone}</p>
                                 </div>
                             </div>
                         </div>
@@ -57,14 +70,14 @@ export default function OrderDetailModal({ order, onClose, onStatusUpdate }: Ord
                         <h3>Delivery Details</h3>
                         <div className={styles.deliveryCard}>
                             <div className={styles.method}>
-                                {order.deliveryMethod === 'pickup' ? <ShoppingBag size={18} /> : <Truck size={18} />}
-                                <span>{order.deliveryMethod === 'pickup' ? 'Self Pickup' : 'Door Delivery'}</span>
+                                {order.delivery_method === 'pickup' ? <ShoppingBag size={18} /> : <Truck size={18} />}
+                                <span>{order.delivery_method === 'pickup' ? 'Self Pickup' : 'Door Delivery'}</span>
                             </div>
                             <p className={styles.address}>
                                 <MapPin size={16} />
-                                {order.deliveryMethod === 'pickup'
-                                    ? `Branch: ${order.customerInfo.branch}`
-                                    : `${order.customerInfo.area}, ${order.customerInfo.landmark} (House: ${order.customerInfo.houseNo || 'N/A'})`
+                                {order.delivery_method === 'pickup'
+                                    ? `Branch: ${order.branch?.name || 'N/A'}`
+                                    : `${order.area}, ${order.landmark} (House: ${order.house_number || 'N/A'})`
                                 }
                             </p>
                         </div>
@@ -74,19 +87,19 @@ export default function OrderDetailModal({ order, onClose, onStatusUpdate }: Ord
                     <section className={styles.section}>
                         <h3>Items Ordered</h3>
                         <div className={styles.itemList}>
-                            {order.items.map((item, idx) => (
+                            {order.order_items?.map((item, idx) => (
                                 <div key={idx} className={styles.itemRow}>
                                     <div className={styles.thumb}>
-                                        <Image src={item.image} alt="" fill style={{ objectFit: 'contain' }} />
+                                        <Image src={item.product_image_url || '/placeholder.png'} alt="" fill style={{ objectFit: 'contain' }} />
                                     </div>
                                     <div className={styles.itemMeta}>
-                                        <p className={styles.itemName}>{item.name}</p>
+                                        <p className={styles.itemName}>{item.product_name}</p>
                                         <p className={styles.itemDetails}>
                                             Size: {item.size} | Qty: {item.quantity}
-                                            {item.customization && ` | ${item.customization.name} #${item.customization.number}`}
+                                            {item.customization_name && ` | ${item.customization_name} #${item.customization_number}`}
                                         </p>
                                     </div>
-                                    <span className={styles.itemPrice}>{(item.price * item.quantity).toLocaleString()} ETB</span>
+                                    <span className={styles.itemPrice}>{item.line_total_formatted}</span>
                                 </div>
                             ))}
                         </div>
@@ -95,20 +108,20 @@ export default function OrderDetailModal({ order, onClose, onStatusUpdate }: Ord
                     {/* Total */}
                     <div className={styles.totalRow}>
                         <span>Total Amount</span>
-                        <span className={styles.totalValue}>{order.total.toLocaleString()} ETB</span>
+                        <span className={styles.totalValue}>{order.total_formatted}</span>
                     </div>
 
                     {/* Status Management */}
                     <div className={styles.statusActions}>
                         <label>Update Status</label>
                         <div className={styles.btnGroup}>
-                            {['Pending', 'Confirmed', 'Delivered'].map((status) => (
+                            {['pending', 'confirmed', 'delivered', 'cancelled'].map((status) => (
                                 <button
                                     key={status}
                                     className={`${styles.statusBtn} ${order.status === status ? styles.active : ''}`}
                                     onClick={() => onStatusUpdate(order.id, status as Order['status'])}
                                 >
-                                    {status}
+                                    {status.charAt(0).toUpperCase() + status.slice(1)}
                                 </button>
                             ))}
                         </div>

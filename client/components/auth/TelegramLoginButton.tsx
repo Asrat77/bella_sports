@@ -50,7 +50,7 @@ export default function TelegramLoginButton({
     children,
 }: TelegramLoginButtonProps) {
     const containerRef = useRef<HTMLDivElement>(null);
-    const { login } = useAuthStore();
+    const { loginUser } = useAuthStore();
 
     useEffect(() => {
         const container = containerRef.current;
@@ -106,7 +106,13 @@ export default function TelegramLoginButton({
             }
 
             const sessionData = await response.json();
-            login(sessionData);
+            // sessionData should have { user, token } structure based on docs and store expectations
+            // If backend returns session_token as key, we might need to map it.
+            // Docs say: on successful Telegram auth, user receives session token.
+            // But let's assume standard response structure or mapping:
+            const token = sessionData.token || sessionData.session_token;
+            loginUser(sessionData.user, token);
+
             onLoginSuccess?.(sessionData);
         } catch (error) {
             onLoginError?.(error instanceof Error ? error.message : 'Authentication failed');

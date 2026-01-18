@@ -3,6 +3,7 @@ import { Playfair_Display, Inter } from 'next/font/google';
 import './globals.css';
 import LenisProvider from '@/lib/LenisProvider';
 import { CartDrawer } from '@/components/store';
+import { Toaster } from 'react-hot-toast';
 
 // Highland Pulse Typography - Elegant Serif with Modern Sans
 const playfairDisplay = Playfair_Display({
@@ -51,6 +52,36 @@ export default function RootLayout({
             className={`${playfairDisplay.variable} ${inter.variable}`}
         >
             <body>
+                <Toaster
+                    position="top-right"
+                    reverseOrder={false}
+                    toastOptions={{
+                        duration: 4000,
+                        style: {
+                            background: 'rgba(255, 255, 255, 0.95)',
+                            backdropFilter: 'blur(10px)',
+                            color: '#1a1a1a',
+                            border: '1px solid rgba(0, 0, 0, 0.1)',
+                            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)',
+                            borderRadius: '12px',
+                            padding: '16px',
+                            fontSize: '14px',
+                            fontWeight: '500',
+                        },
+                        success: {
+                            iconTheme: {
+                                primary: '#10b981',
+                                secondary: '#fff',
+                            },
+                        },
+                        error: {
+                            iconTheme: {
+                                primary: '#ef4444',
+                                secondary: '#fff',
+                            },
+                        },
+                    }}
+                />
                 <LenisProvider>
                     <CartDrawer />
                     {children}

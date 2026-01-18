@@ -7,7 +7,7 @@ class ProductSerializer < ApplicationSerializer
     :customization_price_formatted,
     :description,
     :active,
-    :front_image_url,
+    :thumbnail_image_url,
     :back_image_url,
     :gallery_image_urls,
     :badges,
@@ -35,9 +35,9 @@ class ProductSerializer < ApplicationSerializer
     "#{format_price(object.customization_price)} ETB"
   end
 
-  def front_image_url
-    return nil unless object.front_image.attached?
-    Rails.application.routes.url_helpers.rails_blob_url(object.front_image, host: ENV["API_HOST"] || "localhost:3000")
+  def thumbnail_image_url
+    return nil unless object.thumbnail_image.attached?
+    Rails.application.routes.url_helpers.rails_blob_url(object.thumbnail_image, host: ENV["API_HOST"] || "localhost:3000")
   end
 
   def back_image_url

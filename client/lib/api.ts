@@ -1,34 +1,47 @@
 import axios from 'axios';
+import toast from 'react-hot-toast';
 
 // Create Axios instance
 const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1',
+    baseURL: process.env.NEXT_PUBLIC_API_URL + "/api/v1" || 'http://localhost:3000/api/v1',
     headers: {
         'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
     },
 });
+
+// Helper to get tokens from Zustand persisted storage
+// We do this manually to avoid importing the store and causing circular dependencies
+const getTokens = () => {
+    if (typeof window === 'undefined') return { userToken: null, adminToken: null };
+
+    try {
+        const storageStr = localStorage.getItem('bellasport-auth');
+        if (!storageStr) return { userToken: null, adminToken: null };
+
+        const storage = JSON.parse(storageStr);
+        return {
+            userToken: storage.state?.token || null,
+            adminToken: storage.state?.adminToken || null
+        };
+    } catch (e) {
+        console.error('Failed to parse auth storage', e);
+        return { userToken: null, adminToken: null };
+    }
+};
 
 // Request interceptor to add Auth Token
 api.interceptors.request.use(
     (config) => {
-        // Check for user session
-        const userSession = typeof window !== 'undefined' ? localStorage.getItem('user_session') : null;
-        const adminToken = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
+        const { userToken, adminToken } = getTokens();
 
-        // Prioritize Admin token if we are in admin routes (needs detection logic if strictly separate)
-        // Or just send what we have. API usually distinguishes by endpoint or header.
-        // Based on docs:
-        // User: Authorization: Bearer {user_session_token}
-        // Admin: Authorization: Bearer {admin_api_token}
-
-        // Simple logic: if in admin section, use admin token.
-        // However, since we might not know the route here easily without context, 
-        // we can check if we have an admin token and if the request url starts with /admin.
-
+        // Determine which token to use
+        // If request is to /admin/*, prefer admin token
         if (config.url?.includes('/admin') && adminToken) {
             config.headers.Authorization = `Bearer ${adminToken}`;
-        } else if (userSession) {
-            config.headers.Authorization = `Bearer ${userSession}`;
+        } else if (userToken) {
+            // Default to user token for non-admin routes, or if we only have user token
+            config.headers.Authorization = `Bearer ${userToken}`;
         }
 
         return config;
@@ -38,17 +51,45 @@ api.interceptors.request.use(
     }
 );
 
-// Response interceptor for handling common errors
+// Response interceptor for error handling
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        // Handle 401 Unauthorized
-        if (error.response && error.response.status === 401) {
-            // clear storage if needed, or redirect
-            // window.location.href = '/login'; 
-            // Be careful with auto-redirects in libs
-            console.warn('Unauthorized access');
+        // Extract error message from response
+        let errorMessage = 'An unexpected error occurred';
+
+        if (error.response) {
+            // Backend returned an error response
+            const { data, status } = error.response;
+
+            if (status === 401) {
+                errorMessage = 'Authentication required. Please log in.';
+            } else if (status === 403) {
+                errorMessage = 'You do not have permission to perform this action.';
+            } else if (status === 404) {
+                errorMessage = 'The requested resource was not found.';
+            } else if (status === 422) {
+                // Validation errors
+                if (data.errors && Array.isArray(data.errors)) {
+                    errorMessage = data.errors.join(', ');
+                } else if (data.error) {
+                    errorMessage = data.error;
+                }
+            } else if (data.error) {
+                errorMessage = data.error;
+            } else if (data.message) {
+                errorMessage = data.message;
+            }
+        } else if (error.request) {
+            // Network error
+            errorMessage = 'Network error. Please check your connection.';
         }
+
+        // Show toast notification
+        toast.error(errorMessage, {
+            duration: 5000,
+        });
+
         return Promise.reject(error);
     }
 );

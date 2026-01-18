@@ -10,20 +10,6 @@ class Api::V1::Admin::InventoryController < Api::V1::Admin::BaseController
     transfer.created_by_admin = current_admin
 
     if transfer.save
-      # Update inventory
-      InventoryTransaction.create!(
-        product: transfer.product,
-        branch: transfer.from_branch,
-        quantity: -transfer.quantity,
-        source: transfer
-      )
-      InventoryTransaction.create!(
-        product: transfer.product,
-        branch: transfer.to_branch,
-        quantity: transfer.quantity,
-        source: transfer
-      )
-
       render_success(data: transfer, serializer_options: {}, status: :created)
     else
       render_error(errors: transfer.errors.full_messages, status: :unprocessable_entity)

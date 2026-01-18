@@ -58,7 +58,7 @@ class Api::V1::OrdersController < Api::V1::BaseController
   private
 
   def order_params
-    params.expect(order: [
+    permitted = params.expect(order: [
       :customer_name,
       :customer_phone,
       :email,
@@ -76,9 +76,9 @@ class Api::V1::OrdersController < Api::V1::BaseController
       ]
     ])
 
-    params[:order].tap do |p|
+    permitted.to_h.tap do |p|
       # Clean phone number
-      p[:customer_phone] = p[:customer_phone].to_s.gsub(/\D/, "")
+      p[:customer_phone] = p[:customer_phone].to_s.gsub(/\D/, "") if p[:customer_phone]
     end
   end
 end
