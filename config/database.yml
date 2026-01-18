@@ -24,7 +24,7 @@ development:
   database: bella_sports_development
   username: postgres
   password: password
-  host: localhost
+  host: <%= ENV["DB_HOST"] %>
   port: 5432
 
   # Schema search path. The server defaults to $user,public
